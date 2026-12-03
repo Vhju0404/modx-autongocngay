@@ -1,0 +1,16 @@
+MOD X · H TEAM — AUTO NGOC HANG NGAY VIPPRO (SIEU NHE 1-JVM • NRO CHINH)
+========================================================================
+1. Giai nen (Extract All) toan bo thu muc ra o dia, chay ModX_HTeam_AutoNgocNgay.exe
+   de mo bang dieu khien QLTK (http://127.0.0.1:20315). Da kem san JRE nhung.
+2. Bam "+ Them / Nhap Lo Acc" de them tai khoan le hoac dan danh sach nhieu dong
+   (taikhoan|matkhau|server|proxy|ghichu).
+3. Qua Tab "Cau Hinh Farm & Chon Map":
+   - Tu Dong Giai Captcha: dan API Key (ab_...), de trong o Link API tu dung mac dinh
+     https://antibug.online/api/solve-text (hoac nhap link tuy chinh), bam "Kiem Tra Key"
+     va "Luu Captcha".
+   - Chon Auto Map theo Suc Manh & Hanh tinh (hoac chon danh sach Map uu tien).
+   - Dat muc tieu ngoc/ngay, chon nhat Ngoc Xanh (77) / Hong Ngoc (861), chon moc reset
+     00:00 hoac 04:00 gio VN. Khi chet luon khoa cung Ve nha mien phi (0 ton ngoc).
+4. Bam "BAT CHAY CUON CHIEU" de tool xoay vong het dan acc (0% CPU khi an, bam bieu
+   tuong con mat de xem va dieu khien Live 25 FPS bat ky luc nao).
+5. Qua Tab "Thong Ke Ngoc & Vang" de xem san luong hom nay va xuat bao cao CSV/Excel.

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ModX HTeam — Auto Ngọc Hằng Ngày</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">💎</div>
+      <div>
+        <div class="brand-title">ModX HTeam — Auto Ngọc Hằng Ngày</div>
+        <div class="brand-sub">1-JVM Headless Siêu Nhẹ • Auto Map Theo SM / Map Chọn • Cuốn Chiếu 24/7</div>
+      </div>
+    </div>
+    <div class="top-metrics">
+      <div class="metric-pill">
+        <span class="lbl">Ngày farm</span>
+        <span class="val text-cyan" id="mToday">--</span>
+      </div>
+      <div class="metric-pill">
+        <span class="lbl">Tiến độ DONE</span>
+        <span class="val text-green" id="mDone">0 / 0</span>
+      </div>
+      <div class="metric-pill">
+        <span class="lbl">💎 Ngọc xanh</span>
+        <span class="val text-green" id="mGem">0 (+0)</span>
+      </div>
+      <div class="metric-pill">
+        <span class="lbl">🌺 Hồng ngọc</span>
+        <span class="val text-pink" id="mRuby">0 (+0)</span>
+      </div>
+      <div class="metric-pill">
+        <span class="lbl">🪙 Vàng</span>
+        <span class="val text-gold" id="mGold">0</span>
+      </div>
+      <div class="metric-pill">
+        <span class="lbl">RAM (Go + JVM)</span>
+        <span class="val" id="mRam">--</span>
+      </div>
+      <button class="btn btn-sm" onclick="trimRam()" title="Dọn RAM trống ngay">🧹 Dọn RAM</button>
+      <button class="btn btn-sm btn-danger" onclick="quitApp()" title="Tắt hoàn toàn tool">⏻ Thoát</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab-accounts" onclick="switchTab('tab-accounts')">
+      💎 Dàn Tài Khoản <span class="tab-badge" id="badgeAccCount">0</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-config" onclick="switchTab('tab-config')">
+      🗺️ Cấu Hình Farm & Chọn Map
+    </button>
+    <button class="tab-btn" data-tab="tab-stats" onclick="switchTab('tab-stats')">
+      📊 Thống Kê Ngọc & Vàng
+    </button>
+  </nav>
+
+  <main class="main-wrap">
+    <!-- TAB 1: DAN TAI KHOAN -->
+    <section id="tab-accounts" class="tab-panel active">
+      <div class="card batch-bar">
+        <div class="group">
+          <button id="btnBatchToggle" class="btn btn-primary btn-lg" onclick="toggleBatch()">🚀 BẬT CHẠY CUỐN CHIẾU</button>
+          <span>Luồng:</span>
+          <input id="inThreads" class="num-sm" type="number" min="1" max="50" value="3" onchange="saveBatchParams()" />
+          <span>Từ acc:</span>
+          <input id="inFrom" class="num-sm" type="number" min="1" value="1" onchange="saveBatchParams()" />
+          <span>Đến:</span>
+          <input id="inTo" class="num-sm" type="number" min="0" value="0" title="0 = hết danh sách" onchange="saveBatchParams()" />
+          <span class="text-cyan" id="lblBatchStatus">Đang tắt cuốn chiếu</span>
+        </div>
+        <div class="group">
+          <button class="btn btn-blue" onclick="resetDailyAll()" title="Làm mới trạng thái DONE và số đếm hôm nay cho toàn bộ tài khoản">🔄 Làm Mới Ngày Mới</button>
+          <button id="btnOptMode" class="btn btn-outline" onclick="toggleOptMode()">🍃 Siêu Nhẹ VPS: TẮT</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="group">
+          <button class="btn btn-primary" onclick="openAddModal()">➕ Thêm / Nhập Lô Acc</button>
+          <button class="btn btn-cyan" onclick="batchActionSelected('start')">▶ Mở Chọn</button>
+          <button class="btn btn-warn" onclick="batchActionSelected('stop')">⏹ Dừng Chọn</button>
+          <button class="btn btn-blue" onclick="resetDailySelected()">🔄 Làm Mới Acc Chọn</button>
+          <button class="btn btn-danger" onclick="deleteSelected()">🗑 Xóa Chọn</button>
+          <button class="btn btn-outline" onclick="accAction('', 'stop_all')">⏹ Dừng Tất Cả</button>
+        </div>
+        <div class="group">
+          <input id="inSearch" type="text" placeholder="🔍 Tìm TK, nhân vật, map..." oninput="renderAccountsTable()" style="width:210px;" />
+          <select id="selFilter" onchange="renderAccountsTable()">
+            <option value="all">Tất cả tài khoản</option>
+            <option value="running">Đang chạy</option>
+            <option value="pending">Chưa DONE hôm nay</option>
+            <option value="done">Đã DONE hôm nay</option>
+            <option value="warn">Bị lỗi / Tạm bỏ qua</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="wrapAccounts">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32px;"><input type="checkbox" id="chkAll" onchange="toggleSelectAll(this.checked)" /></th>
+              <th style="width:38px;">#</th>
+              <th>Tài khoản / Nhân vật</th>
+              <th>Sức mạnh (SM)</th>
+              <th>Map Farm & Khu</th>
+              <th>Tiến độ Ngọc</th>
+              <th>Trạng thái</th>
+              <th>💎 Ngọc xanh</th>
+              <th>🌺 Hồng ngọc</th>
+              <th>🪙 Vàng</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="tbAccounts"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: CAU HINH FARM & CHON MAP -->
+    <section id="tab-config" class="tab-panel">
+      <div class="cfg-scroll">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <div class="cfg-title" style="margin:0;">🔑 Tự Động Giải Captcha NRO (Dùng Chung Toàn Dàn Acc)</div>
+            <div class="group">
+              <span id="lblCapStats" class="text-muted" style="font-size:12px;"></span>
+              <span id="lblCapStatus" style="font-size:12px;font-weight:700;"></span>
+              <button type="button" class="btn btn-sm btn-cyan" id="btnCheckCap" onclick="checkCaptchaKey()">🔍 Kiểm Tra Key</button>
+              <button type="button" class="btn btn-sm btn-primary" onclick="saveCaptchaConfig()">💾 Lưu Captcha</button>
+            </div>
+          </div>
+          <label class="chk-row">
+            <input id="cfgCapOn" type="checkbox" checked />
+            Bật tự động giải Captcha khi acc gặp quái Captcha (để trống ô Link tự dùng mặc định <code>https://antibug.online/api/solve-text</code>)
+          </label>
+          <div class="cfg-grid" style="margin-top:8px;">
+            <div class="form-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+              <label>API Key Captcha (<code>ab_...</code>):</label>
+              <input id="cfgCapKey" type="text" placeholder="Dán API Key Captcha (ab_...)" autocomplete="off" style="width:100%;" />
+            </div>
+            <div class="form-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+              <label>Link API tùy chỉnh (để trống = mặc định antibug.online):</label>
+              <input id="cfgCapUrl" type="text" placeholder="Mặc định: https://antibug.online/api/solve-text" autocomplete="off" style="width:100%;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cfg-title">🗺️ Chế Độ Chọn Map Đánh Quái Nhặt Ngọc</div>
+          <div class="group" style="margin-bottom:10px;">
+            <label class="chk-row" style="margin:0;">
+              <input type="radio" name="mapMode" id="rdMapAuto" value="auto" onchange="onMapModeUI()" />
+              <strong>🤖 Tự tìm map quái theo Sức Mạnh (SM) & Hành tinh</strong>
+            </label>
+            <label class="chk-row" style="margin:0; margin-left:18px;">
+              <input type="radio" name="mapMode" id="rdMapCustom" value="custom" onchange="onMapModeUI()" />
+              <strong>🎯 Chạy ra danh sách Map do người dùng chọn</strong>
+            </label>
+          </div>
+
+          <div id="boxAutoMap" class="card" style="background:var(--panel-alt); margin-bottom:10px;">
+            <div class="form-row">
+              <span><strong>Kiểu chọn bậc quái theo SM:</strong></span>
+              <select id="cfgSmStyle" style="min-width:300px;">
+                <option value="fast">⚡ Ưu tiên quái 1-hit ở hành tinh gốc (nhanh rớt ngọc, không sợ chết)</option>
+                <option value="tier">⚔️ Đúng bậc Sức Mạnh (Trái Đất/NM/XD → Nappa → Tương Lai → Cold)</option>
+              </select>
+            </div>
+            <div class="text-muted" style="font-size:12px;">
+              • Tự đọc <strong>Sức mạnh + Sức đánh gốc + Hành tinh</strong> ngay khi vào game.<br/>
+              • Chống kẹt tự động: nếu chưa mở map (Xmap lỗi) hoặc chết liên tiếp 2 lần → <strong>tự động hạ 1 bậc map an toàn hơn</strong>.
+            </div>
+          </div>
+
+          <div id="boxCustomMap" class="card" style="background:var(--panel-alt); margin-bottom:10px; display:none;">
+            <div class="form-row">
+              <span><strong>Danh sách Map ưu tiên (nếu map đầu không vào được sẽ tự chuyển map kế):</strong></span>
+              <button class="btn btn-sm btn-outline" onclick="clearPickedMaps()">Xóa chọn</button>
+            </div>
+            <div id="pickedMapChips" class="map-chips"></div>
+            <div class="group" style="margin-bottom:8px;">
+              <select id="selMapRegion" onchange="renderMapCatalog()">
+                <option value="all">Tất cả hành tinh</option>
+                <option value="Trái Đất">Trái Đất</option>
+                <option value="Namếc">Namếc</option>
+                <option value="Xayda">Xayda</option>
+                <option value="Nappa / Fide">Nappa / Fide</option>
+                <option value="Tương Lai">Tương Lai</option>
+                <option value="Cold">Cold</option>
+              </select>
+              <input id="inMapSearch" type="text" placeholder="🔍 Tìm tên map hoặc ID..." oninput="renderMapCatalog()" style="width:220px;" />
+            </div>
+            <div id="mapCatalogGrid" class="map-catalog"></div>
+          </div>
+
+          <div class="group">
+            <label>Khu cố định (-1 = tự chọn): <input id="cfgZone" class="num-sm" type="number" min="-1" max="99" value="-1" /></label>
+            <label class="chk-row" style="margin:0 0 0 12px;"><input id="cfgZoneChange" type="checkbox" checked /> Tự đổi khu khi hết quái</label>
+            <label style="margin-left:12px;">Kiểu áp sát quái:
+              <select id="cfgMoveMode">
+                <option value="0">Dịch chuyển (Tele tới quái)</option>
+                <option value="1">Bay tới quái</option>
+                <option value="2">Đi bộ</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="cfg-grid">
+          <div class="card">
+            <div class="cfg-title">💎 Mục Tiêu Ngọc & Làm Mới Ngày</div>
+            <div class="form-row">
+              <label>Mục tiêu ngọc / acc / ngày:</label>
+              <input id="cfgTarget" class="num-sm" type="number" min="1" max="20" value="2" />
+            </div>
+            <label class="chk-row"><input id="cfgPickGreen" type="checkbox" checked /> Nhặt & đếm <strong>Ngọc Xanh (ID 77)</strong></label>
+            <label class="chk-row"><input id="cfgPickRuby" type="checkbox" /> Nhặt & đếm thêm <strong>Hồng Ngọc (ID 861)</strong></label>
+            <div class="form-row">
+              <label>Nhặt thêm ID phụ (tùy chọn):</label>
+              <input id="cfgExtraPick" type="text" placeholder="vd: 441,442 (để trống = chỉ ngọc)" style="width:210px;" />
+            </div>
+            <div class="form-row">
+              <label>Timeout không rớt thêm (phút, 0=tắt):</label>
+              <input id="cfgTimeoutMin" class="num-sm" type="number" min="0" max="180" value="20" />
+            </div>
+            <div class="form-row">
+              <label>Mốc tự động làm mới ngày mới:</label>
+              <select id="cfgResetHour">
+                <option value="0">00:00 (Nửa đêm giờ VN)</option>
+                <option value="4">04:00 sáng (Giờ VN)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Sau khi DONE:</label>
+              <select id="cfgFinishMode">
+                <option value="0">Tắt acc gọn & nhường luồng cho acc kế</option>
+                <option value="1">Dừng đánh, giữ acc online</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="cfg-title">🛡️ Sinh Tồn & Tối Ưu VPS</div>
+            <div class="card" style="background:rgba(16,185,129,0.09); border-color:rgba(16,185,129,0.35); margin-bottom:10px; font-size:12px;">
+              🔒 <strong>An toàn ngọc 100%:</strong> Khi chết luôn khóa cứng <strong>Về nhà miễn phí</strong> rồi tự Xmap chạy ra lại — tuyệt đối không bao giờ tốn ngọc hồi sinh tại chỗ!
+            </div>
+            <div class="form-row">
+              <label class="chk-row" style="margin:0;"><input id="cfgBeanHpOn" type="checkbox" checked /> Tự ăn đậu khi HP &lt; (%)</label>
+              <input id="cfgBeanHp" class="num-sm" type="number" min="10" max="90" value="50" />
+            </div>
+            <div class="form-row">
+              <label class="chk-row" style="margin:0;"><input id="cfgBeanMpOn" type="checkbox" checked /> Tự ăn đậu khi MP &lt; (%)</label>
+              <input id="cfgBeanMp" class="num-sm" type="number" min="10" max="90" value="20" />
+            </div>
+            <label class="chk-row"><input id="cfgTdlt" type="checkbox" /> Bật Tự Động Luyện Tập (TĐLT) nếu acc có</label>
+            <div class="form-row">
+              <label>Giãn nhịp mở mỗi acc (giây):</label>
+              <input id="cfgGap" class="num-sm" type="number" min="1" max="30" value="4" />
+            </div>
+            <div class="form-row">
+              <label>Giảm tải đồ họa (GFX):</label>
+              <select id="cfgGfx">
+                <option value="0">Bình thường</option>
+                <option value="1">Ẩn nền map (nhẹ hơn)</option>
+                <option value="2">Tối giản khung dây (siêu nhẹ VPS)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card toolbar">
+          <span class="text-muted">Mọi thay đổi được đồng bộ trực tiếp vào các acc đang chạy mà không cần tắt mở lại game.</span>
+          <div class="group">
+            <button class="btn btn-cyan" onclick="saveFeatures(false)">📌 Áp Riêng Cho Acc Đang Tích</button>
+            <button class="btn btn-primary btn-lg" onclick="saveFeatures(true)">💾 Lưu Cấu Hình Chung (Toàn Dàn)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: THONG KE NGOC XANH + HONG NGOC + VANG -->
+    <section id="tab-stats" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="k-lbl">💎 TỔNG NGỌC XANH TOÀN DÀN</span>
+          <span class="k-val text-green" id="stTotGem">0</span>
+          <span class="k-sub text-green" id="stTotGemToday">Hôm nay: +0 viên</span>
+        </div>
+        <div class="kpi-card">
+          <span class="k-lbl">🌺 TỔNG HỒNG NGỌC TOÀN DÀN</span>
+          <span class="k-val text-pink" id="stTotRuby">0</span>
+          <span class="k-sub text-pink" id="stTotRubyToday">Hôm nay: +0 viên</span>
+        </div>
+        <div class="kpi-card">
+          <span class="k-lbl">🪙 TỔNG VÀNG TOÀN DÀN</span>
+          <span class="k-val text-gold" id="stTotGold">0</span>
+          <span class="k-sub text-gold" id="stTotGoldToday">Hôm nay: +0 vàng</span>
+        </div>
+        <div class="kpi-card">
+          <span class="k-lbl">✅ TIẾN ĐỘ LÀM NHIỆM VỤ NGÀY</span>
+          <span class="k-val text-cyan" id="stTotDone">0 / 0</span>
+          <span class="k-sub text-muted" id="stDayLabel">Ngày --</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <span class="text-muted">Số dư Ngọc Xanh, Hồng Ngọc và Vàng được lưu bền vững — acc tắt sau khi DONE vẫn giữ đủ thống kê.</span>
+        <div class="group">
+          <button class="btn btn-blue" onclick="resetDailyAll()">🔄 Làm Mới Trạng Thái Ngày Mới (Toàn Dàn)</button>
+          <a class="btn btn-primary" href="/api/sys/export-stats" style="text-decoration:none;">📥 Xuất File Thống Kê CSV</a>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="wrapStats">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Tài khoản</th>
+              <th>Nhân vật</th>
+              <th>Vũ trụ</th>
+              <th>Hành tinh</th>
+              <th>Sức mạnh</th>
+              <th>💎 Ngọc xanh</th>
+              <th>+ Hôm nay</th>
+              <th>🌺 Hồng ngọc</th>
+              <th>+ Hôm nay</th>
+              <th>🪙 Vàng</th>
+              <th>+ Hôm nay</th>
+              <th>Tiến độ</th>
+              <th>Trạng thái ngày</th>
+            </tr>
+          </thead>
+          <tbody id="tbStats"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL THEM / NHAP LO ACC -->
+  <div id="modalAdd" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>➕ Thêm Tài Khoản Farm Ngọc</span>
+        <button class="btn btn-sm" onclick="closeModal('modalAdd')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="group">
+          <button id="btnModeSingle" class="btn btn-sm btn-primary" onclick="setAddMode('single')">Thêm 1 Acc</button>
+          <button id="btnModeBatch" class="btn btn-sm btn-outline" onclick="setAddMode('batch')">Nhập Hàng Loạt</button>
+        </div>
+        <div id="paneAddSingle" style="display:flex;flex-direction:column;gap:8px;">
+          <input id="addUser" type="text" placeholder="Tài khoản (email / SĐT)" />
+          <input id="addPass" type="password" placeholder="Mật khẩu" />
+          <input id="addProxy" type="text" placeholder="Proxy (tùy chọn: ip:port hoặc ip:port:user:pass)" />
+          <input id="addNote" type="text" placeholder="Ghi chú (tùy chọn)" />
+        </div>
+        <div id="paneAddBatch" style="display:none;flex-direction:column;gap:8px;">
+          <small class="text-muted">Mỗi dòng 1 acc theo định dạng: <code>taikhoan|matkhau|server|proxy|ghichu</code> (có thể chỉ nhập <code>taikhoan|matkhau</code>)</small>
+          <textarea id="addBatchText" rows="7" placeholder="acc1@gmail.com|pass1|1&#10;acc2@gmail.com|pass2|1|1.2.3.4:8080"></textarea>
+        </div>
+        <div class="form-row">
+          <label>Vũ trụ mặc định:</label>
+          <select id="inServer" style="min-width:190px;"></select>
+        </div>
+        <div class="form-row">
+          <label>Loại Proxy:</label>
+          <select id="inProxyMode">
+            <option value="1">HTTP Proxy</option>
+            <option value="2">SOCKS5 Proxy</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('modalAdd')">Hủy</button>
+        <button class="btn btn-primary" onclick="submitAdd()">Lưu Tài Khoản</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SUA ACC -->
+  <div id="modalEdit" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>✏ Sửa Thông Tin Tài Khoản</span>
+        <button class="btn btn-sm" onclick="closeModal('modalEdit')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId" />
+        <label>Tài khoản: <input id="editUser" type="text" style="width:100%;margin-top:4px;" /></label>
+        <label>Mật khẩu mới (để trống = giữ nguyên): <input id="editPass" type="password" style="width:100%;margin-top:4px;" /></label>
+        <label>Vũ trụ: <select id="editServer" style="width:100%;margin-top:4px;"></select></label>
+        <label>Proxy: <input id="editProxy" type="text" style="width:100%;margin-top:4px;" /></label>
+        <label>Loại Proxy:
+          <select id="editProxyMode" style="width:100%;margin-top:4px;">
+            <option value="1">HTTP Proxy</option>
+            <option value="2">SOCKS5 Proxy</option>
+          </select>
+        </label>
+        <label>Ghi chú: <input id="editNote" type="text" style="width:100%;margin-top:4px;" /></label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('modalEdit')">Hủy</button>
+        <button class="btn btn-primary" onclick="submitEdit()">Cập Nhật</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LIVE VIEW -->
+  <div id="modalLive" class="modal-backdrop">
+    <div class="modal live-modal">
+      <div class="modal-head">
+        <span id="liveTitle">👁 Live View</span>
+        <button class="btn btn-sm" onclick="closeLiveView()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="live-stage">
+          <img id="liveImg" alt="Live screen" draggable="false" />
+        </div>
+        <div class="group" style="justify-content:center;">
+          <button class="btn btn-sm" onclick="sendLiveKey(-1)">▲</button>
+          <button class="btn btn-sm" onclick="sendLiveKey(-2)">▼</button>
+          <button class="btn btn-sm" onclick="sendLiveKey(-3)">◀</button>
+          <button class="btn btn-sm" onclick="sendLiveKey(-4)">▶</button>
+          <button class="btn btn-sm btn-primary" onclick="sendLiveKey(-5)">Enter</button>
+          <button class="btn btn-sm" onclick="sendLiveKey(-6)">Trái</button>
+          <button class="btn btn-sm" onclick="sendLiveKey(-7)">Phải</button>
+        </div>
+        <div class="group">
+          <input id="liveChatInput" type="text" placeholder="Gửi chat / lệnh vào game..." style="flex:1;" onkeydown="if(event.key==='Enter')sendLiveChat()" />
+          <button class="btn btn-sm btn-cyan" onclick="sendLiveChat()">Gửi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LOG -->
+  <div id="modalLog" class="modal-backdrop">
+    <div class="modal" style="width:680px;">
+      <div class="modal-head">
+        <span id="logTitle">📜 Nhật Ký Tài Khoản</span>
+        <button class="btn btn-sm" onclick="closeModal('modalLog')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="logContent" class="log-box">Đang tải...</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/actions.js"></script>
+  <script src="/js/live.js"></script>
+</body>
+</html>
